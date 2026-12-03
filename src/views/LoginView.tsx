@@ -151,10 +151,13 @@ export const LoginView: React.FC<LoginViewProps> = ({
                   maxLength={240}
                   value={email}
                   onChange={e => setEmail(e.target.value)}
-                  placeholder="Email được cấp hoặc 12a9.12"
-                  helperText="Học sinh 12A9 có thể nhập tên ngắn, ví dụ 12a9.12. Email đầy đủ dùng đuôi @htnv.io.vn."
+                  placeholder="Ví dụ: 11a2.01"
+                  helperText="Nhập tên đăng nhập ngắn hoặc địa chỉ email đầy đủ được cấp."
                   name="user_email"
                   autoComplete="username"
+                  disableAutofill={false}
+                  autoCapitalize="none"
+                  autoCorrect="off"
                   spellCheck={false}
                 />
                 <div className="space-y-2">
@@ -169,9 +172,9 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     placeholder="Tối thiểu 8 ký tự"
                     name="user_password"
                     autoComplete="current-password"
-                    helperText="Nếu đã đổi mật khẩu, em hãy dùng mật khẩu mới."
+                    disableAutofill={false}
                   />
-                  <button type="button" onClick={() => setShowPassword(value => !value)} className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-900">
+                  <button type="button" onClick={() => setShowPassword(value => !value)} className="inline-flex items-center gap-1.5 min-h-11 text-sm font-medium text-slate-700 hover:text-slate-900">
                     {showPassword ? <EyeSlashIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}{showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                   </button>
                 </div>

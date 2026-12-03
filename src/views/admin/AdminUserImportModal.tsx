@@ -88,6 +88,26 @@ export const AdminUserImportModal: React.FC<{
     }
   };
 
+  const downloadCredentials = () => {
+    if (!credentials?.length) return;
+
+    const csvCell = (value: string) => {
+      const safeValue = /^[\s\uFEFF]*[=+@-]|^[\t\r\n]/.test(value) ? "'" + value : value;
+      return '"' + safeValue.replace(/"/g, '""') + '"';
+    };
+    const records = [
+      ['Lớp', 'Họ tên', 'Tài khoản', 'Mật khẩu tạm'],
+      ...credentials.map(item => [item.classCode || '', item.name, item.email, item.temporaryPassword])
+    ];
+    const csv = records.map(record => record.map(csvCell).join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'HTNV_tai_khoan_moi.csv';
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   const execute = async () => {
     if (!rows.length || !preview?.summary.ready) return;
     setBusy(true);
@@ -112,7 +132,7 @@ export const AdminUserImportModal: React.FC<{
       description="Hỗ trợ CSV/TSV và XLSX. Hệ thống kiểm tra dữ liệu trước, chỉ tạo các dòng hợp lệ."
       maxWidth="4xl"
       footer={
-        <div className="flex w-full items-center justify-between gap-3">
+        <div className="flex w-full flex-wrap items-center justify-between gap-3">
           <Button size="sm" variant="ghost" onClick={downloadUserImportTemplate} leftIcon={<ArrowDownTrayIcon className="h-4 w-4" />}>
             Tải file mẫu
           </Button>
@@ -122,7 +142,7 @@ export const AdminUserImportModal: React.FC<{
               size="sm"
               variant="primary"
               onClick={execute}
-              disabled={!preview?.summary.ready || Boolean(credentials?.length)}
+              disabled={!preview?.summary.ready || preview.imported !== undefined}
               isLoading={busy}
             >
               Nhập {preview?.summary.ready || 0} tài khoản
@@ -134,7 +154,7 @@ export const AdminUserImportModal: React.FC<{
       <div className="space-y-4">
         {error && <Alert type="error" title="Không thể nhập file">{error}</Alert>}
 
-        <label className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-dashed border-slate-300 bg-slate-50 px-4 py-4 hover:border-slate-400">
+        <label className="flex cursor-pointer flex-wrap items-center justify-between gap-3 rounded-md focus-within:ring-2 focus-within:ring-primary-600 border border-dashed border-slate-300 bg-slate-50 px-4 py-4 hover:border-slate-400">
           <div>
             <div className="text-sm font-semibold text-slate-900">Chọn file Excel/CSV</div>
             <div className="mt-0.5 text-xs text-slate-500">.xlsx, .csv hoặc .tsv · tối đa 300 dòng/lần</div>
@@ -148,11 +168,19 @@ export const AdminUserImportModal: React.FC<{
             accept=".xlsx,.csv,.tsv,text/csv,text/tab-separated-values"
             className="sr-only"
             disabled={busy}
-            onChange={event => void chooseFile(event.target.files?.[0])}
+            onChange={event => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = '';
+              void chooseFile(file);
+            }}
           />
         </label>
 
-        {preview && (
+        {preview?.imported === 0 && (
+          <Alert type="info" title="Không có tài khoản mới">Các dòng trong file không còn hợp lệ. Xem lý do ở bảng bên dưới.</Alert>
+        )}
+
+        {preview && !preview.imported && (
           <>
             <div className="grid grid-cols-3 gap-3">
               <div className="rounded-md border border-slate-200 p-3">
@@ -206,6 +234,10 @@ export const AdminUserImportModal: React.FC<{
 
         {credentials && credentials.length > 0 && (
           <Alert type="success" title={'Đã tạo ' + credentials.length + ' tài khoản'}>
+            <Button size="sm" variant="outline" onClick={downloadCredentials} leftIcon={<ArrowDownTrayIcon className="h-4 w-4" />}>
+              Tải danh sách tài khoản và mật khẩu
+            </Button>
+            {Boolean(preview?.skipped) && <p className="mt-2 text-xs">Đã bỏ qua {preview?.skipped} dòng không hợp lệ.</p>}
             <div className="mt-2 max-h-52 overflow-auto rounded border border-emerald-200 bg-white">
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-slate-100 bg-slate-50">
